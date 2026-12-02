@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设备调试工单全流程系统 · 软件系统设计案例 ｜ 严赫东</title>
+<meta name="description" content="自研软件系统设计案例：场景抽象、架构与技术选型权衡、数据模型与状态机、角色权限矩阵、幂等与异常处理、测试用例与复盘。">
+<style>
+:root{--primary:#4f46e5;--primary-soft:#eef2ff;--ink:#1e293b;--ink2:#475569;--ink3:#94a3b8;--line:#e2e8f0;--bg:#f5f7fb;--card:#fff;--soft:#f8fafc;--radius:14px;--amber:#854f0b;--amber-bg:#fff7e6;--green:#0f6e56;--green-bg:#e7f5ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:14px}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3,h4{line-height:1.45}
+.hero{background:#0f4c46;color:#fff;padding:44px 0 38px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-90px;top:-110px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero .inner{position:relative;z-index:1}
+.badge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 14px;font-size:12px;letter-spacing:.5px}
+.hero h1{font-size:32px;letter-spacing:2px;margin:14px 0 8px}
+.hero .role{font-size:16px;color:#a7e8d6;margin-bottom:14px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:rgba(255,255,255,.9);margin-bottom:16px}
+.hero .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-block;background:#fff;color:#0f4c46;font-weight:600;font-size:13px;padding:9px 18px;border-radius:999px;border:1px solid #fff}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:9}
+nav .wrap{display:flex;gap:22px;align-items:center;height:50px;overflow-x:auto}
+nav a{font-size:13px;color:var(--ink2);white-space:nowrap}
+nav a:hover{color:var(--primary)}
+section{padding:36px 0 4px;scroll-margin-top:60px}
+.sec-head{margin-bottom:18px}
+.sec-head .kicker{font-size:12px;letter-spacing:2px;color:var(--primary);font-weight:700;text-transform:uppercase}
+.sec-head h2{font-size:21px;margin-top:4px}
+.sec-head p{color:var(--ink2);font-size:13px;margin-top:6px;max-width:820px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:16px}
+.panel h3{font-size:16px;margin-bottom:10px}
+.panel h4{font-size:14px;margin:16px 0 8px}
+p.txt{color:var(--ink2);font-size:13px;margin:8px 0}
+ul.list{margin:8px 0 8px 20px;color:var(--ink2);font-size:13px}
+ul.list li{margin:5px 0}
+.status{background:var(--amber-bg);border:1px solid #f5d9a0;border-left:4px solid #e0a12a;border-radius:0 10px 10px 0;padding:14px 18px;margin:24px 0 4px;font-size:13px;color:#6b440d}
+.status b{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--primary-soft);color:#3730a3;font-weight:700;white-space:nowrap}
+td{color:var(--ink2)}
+td b{color:var(--ink)}
+tr:nth-child(even) td{background:var(--soft)}
+.tag{display:inline-block;font-size:11px;color:var(--primary);background:var(--primary-soft);border:1px solid #c7d2fe;border-radius:6px;padding:2px 8px;margin:0 5px 5px 0}
+.tag.g{color:var(--green);background:var(--green-bg);border-color:#b7e4d1}
+.tag.a{color:var(--amber);background:var(--amber-bg);border-color:#f0d29a}
+.svgbox{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:12px 0}
+.svgbox svg{display:block;min-width:620px;width:100%;height:auto}
+.cap{font-size:11px;color:var(--ink3);margin-top:6px;text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.note{background:var(--primary-soft);border-left:3px solid var(--primary);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;color:#3730a3;margin:12px 0}
+.script{background:#f8fafc;border:1px dashed #c7d2fe;border-radius:10px;padding:16px 18px;font-size:13px;color:var(--ink2)}
+.script b{color:var(--ink)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.tab{border:1px solid var(--line);background:var(--soft);border-radius:8px 8px 0 0;padding:8px 14px;font-size:13px;cursor:pointer;color:var(--ink2)}
+.tab.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.proto{border:1px solid var(--line);border-radius:0 10px 10px 10px;background:#fff;padding:14px;display:none}
+.proto.on{display:block}
+.ui{background:#f1f5f9;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px;color:var(--ink2)}
+.ui-bar{display:flex;gap:8px;align-items:center;background:#312e81;color:#fff;border-radius:6px;padding:8px 12px;font-size:12px;margin-bottom:10px}
+.ui-bar span{margin-right:auto;font-weight:700}
+.ui-row{display:grid;grid-template-columns:1.1fr .8fr .8fr .7fr .7fr;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:#fff}
+.ui-row.head{background:var(--primary-soft);color:#3730a3;font-weight:700}
+.ui-chip{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11px;background:var(--primary-soft);color:var(--primary)}
+.ui-chip.g{background:var(--green-bg);color:var(--green)}
+.ui-chip.a{background:var(--amber-bg);color:var(--amber)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px}
+.kpi .n{font-size:18px;font-weight:700;color:var(--ink)}
+.kpi .l{font-size:11px;color:var(--ink3)}
+.foot{border-top:1px solid var(--line);padding:18px 0 36px;font-size:12px;color:var(--ink3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:30px}
+.foot a{color:var(--primary)}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.hero h1{font-size:26px}table{font-size:12px}th,td{padding:7px 8px}.kpis{grid-template-columns:repeat(2,1fr)}.ui-row{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap inner">
+    <span class="badge">软件方向 · 深度工程案例 02</span>
+    <h1>设备调试工单全流程系统</h1>
+    <div class="role">不是「又做了一个管理系统」，而是把状态、权限、异常和追溯讲清楚</div>
+    <div class="meta">
+      <span>自研软件系统设计作品</span>
+      <span>场景：设备调试 / 返修闭环</span>
+      <span>形态：纯前端零后端设计</span>
+      <span>本人角色：独立设计</span>
+    </div>
+    <div class="actions">
+      <a class="btn" href="index.html">← 返回作品集首页</a>
+      <a class="btn ghost" href="hardware-node.html">看硬件方向案例 →</a>
+      <a class="btn ghost" href="严赫东-简历.pdf" download>下载简历 PDF</a>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#s0">定位</a><a href="#s1">场景与角色</a><a href="#s2">架构与选型</a><a href="#s3">数据模型</a>
+  <a href="#s4">关键设计</a><a href="#s5">界面原型</a><a href="#s6">测试</a><a href="#s7">复盘与讲述</a>
+</div></nav>
+
+<div class="wrap">
+
+<div class="status">
+  <b>项目性质与数据口径（请先读）</b><br>
+  本项目是<b>自研的系统设计作品</b>，场景来自「设备调试 / 返修」这类通用工作流程的抽象，<b>不是任何公司的真实系统，也不是已上线产品</b>。页面中的工单、设备编号、人员与统计数字均为<b>脱敏演示样例</b>，用于说明设计思路，不代表真实业务数据或用户规模。本页不涉及实习单位的任何数据、源码或内部流程，也不声称有线上用户。<b>本页不含任何虚构的性能或使用数据。</b>
+</div>
+
+<section id="s0">
+  <div class="sec-head">
+    <div class="kicker">00 / Why this project</div>
+    <h2>为什么做这个，以及它要证明什么</h2>
+    <p>软件岗面试里，一个「能跑的增删改查」几乎不加分。能被追问的，是状态怎么流转、谁能改什么、异常时系统怎么表现、以及设计决策背后的取舍。这个案例按这些维度组织。</p>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>与已有经历的关系</h3>
+      <p class="txt">在长沙景嘉微做调试工程师实习生期间，接触过单板调试、故障台账与返修整改流程，也用 <b>WorkBuddy + Codex</b> 独立交付过带数据同步、角色权限与 HTTP 接口的内部工具（仓管系统支撑 105 人日常使用）。本项目把这两类经验合成一个完整的系统设计：<b>把现场排障的过程，变成一个状态可追溯的闭环</b>。</p>
+      <p class="txt">注意：这里复用的是<b>工作方法与场景理解</b>，不是把实习单位的系统搬出来。所有业务字段都做了抽象化处理。</p>
+      <h4>要证明的三件事</h4>
+      <ul class="list">
+        <li>能把模糊的业务流程转成明确的状态机与权限规则。</li>
+        <li>会主动设计异常路径与边界条件，而不只写顺利流程。</li>
+        <li>能说清楚技术选型的代价，并给出后续演进方案。</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>岗位关注点 → 本案例对应证据</h3>
+      <table>
+        <tr><th>软件岗常问</th><th>本页位置</th></tr>
+        <tr><td>需求怎么抽象成模型</td><td><a href="#s1" style="color:var(--primary)">01 场景与角色</a></td></tr>
+        <tr><td>技术选型与权衡</td><td><a href="#s2" style="color:var(--primary)">02 架构与代价</a></td></tr>
+        <tr><td>数据模型、状态一致性</td><td><a href="#s3" style="color:var(--primary)">03 ER / 状态机 / 权限</a></td></tr>
+        <tr><td>并发、幂等、异常处理</td><td><a href="#s4" style="color:var(--primary)">04 关键设计</a></td></tr>
+        <tr><td>有没有测试与边界用例</td><td><a href="#s6" style="color:var(--primary)">06 测试用例表</a></td></tr>
+        <tr><td>为什么这样设计、重做会改哪</td><td><a href="#s7" style="color:var(--primary)">07 复盘与讲述稿</a></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="s1">
+  <div class="sec-head">
+    <div class="kicker">01 / Domain</div>
+    <h2>场景抽象、角色与痛点</h2>
+    <p>先把「谁在什么状态下能做什么」讲清楚，再谈界面和代码。这一节是后面所有规则设计的输入。</p>
+  </div>
+  <div class="panel">
+    <h3>流程闭环</h3>
+    <div class="svgbox">
+      <svg viewBox="0 0 900 130" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="工单全流程闭环">
+        <title>工单全流程</title>
+        <rect x="15" y="35" width="120" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="75" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">故障登记</text><text x="75" y="78" text-anchor="middle" font-size="11" fill="#475569">调试员</text>
+        <rect x="165" y="35" width="120" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="225" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">分派与受理</text><text x="225" y="78" text-anchor="middle" font-size="11" fill="#475569">组长</text>
+        <rect x="315" y="35" width="120" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="375" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">排查处理</text><text x="375" y="78" text-anchor="middle" font-size="11" fill="#475569">记录根因</text>
+        <rect x="465" y="35" width="120" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="525" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">独立复测</text><text x="525" y="78" text-anchor="middle" font-size="11" fill="#475569">复测员</text>
+        <rect x="615" y="35" width="120" height="56" rx="10" fill="#e7f5ee" stroke="#1d9e75" stroke-width="1.2"/>
+        <text x="675" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#0f6e56">归档闭环</text><text x="675" y="78" text-anchor="middle" font-size="11" fill="#475569">可追溯</text>
+        <rect x="765" y="35" width="120" height="56" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="825" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">统计看板</text><text x="825" y="78" text-anchor="middle" font-size="11" fill="#475569">SLA / 导出</text>
+        <path d="M135 63 L165 63 M285 63 L315 63 M435 63 L465 63 M585 63 L615 63 M735 63 L765 63" fill="none" stroke="#4f46e5" stroke-width="1.5"/>
+        <path d="M160 63 l-8 -4 l0 8 z M310 63 l-8 -4 l0 8 z M460 63 l-8 -4 l0 8 z M610 63 l-8 -4 l0 8 z M760 63 l-8 -4 l0 8 z" fill="#4f46e5"/>
+        <path d="M525 91 L525 112 L375 112 L375 91" fill="none" stroke="#e0a12a" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="450" y="107" text-anchor="middle" font-size="11" fill="#854f0b">复测不通过 → 驳回重处理，不直接关闭</text>
+      </svg>
+    </div>
+    <div class="cap">图 1　全流程闭环：处理与复测必须由不同角色完成，避免「自己判自己通过」</div>
+    <h3>角色与职责边界</h3>
+    <table>
+      <tr><th>角色</th><th>职责</th><th>不允许做的事</th></tr>
+      <tr><td>调试员</td><td>登记故障、填写现象与初判、提交处理记录</td><td>不能自行复测通过、不能关闭工单</td></tr>
+      <tr><td>组长</td><td>分派、调整优先级、驳回与挂起</td><td>不能代替复测员给结论</td></tr>
+      <tr><td>复测员</td><td>按判据独立复测、给出通过 / 驳回结论</td><td>不能修改原始故障描述</td></tr>
+      <tr><td>管理员</td><td>基础数据、角色与字典配置、导出归档</td><td>业务操作留痕，不能静默改历史记录</td></tr>
+    </table>
+    <h3>要解决的痛点</h3>
+    <ul class="list">
+      <li><b>状态不透明：</b>纸质或表格登记时，工单卡在哪一步、谁手上，只能靠问人。</li>
+      <li><b>没有闭环：</b>处理完就结束，缺少独立复测，同类故障反复出现。</li>
+      <li><b>无法追溯：</b>改了什么、什么时候改的、依据是什么，事后查不到。</li>
+      <li><b>统计靠手工：</b>时效、返修率、高频故障类型要重新汇总一遍。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s2">
+  <div class="sec-head">
+    <div class="kicker">02 / Architecture</div>
+    <h2>架构、技术选型与代价</h2>
+    <p>选型没有「最好」，只有在约束下最合适。这里把选零后端的理由、它带来的问题、以及后续怎么演进都写清楚。</p>
+  </div>
+  <div class="panel">
+    <div class="svgbox">
+      <svg viewBox="0 0 900 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="系统分层架构">
+        <title>系统分层架构</title>
+        <rect x="20" y="20" width="860" height="45" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="450" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="#3730a3">展现层：工单列表 · 看板 · 详情 · 配置（纯静态页面，界面原型见 05）</text>
+        <rect x="20" y="80" width="410" height="55" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="225" y="103" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">业务规则层：状态机 · 权限校验 · 幂等与冲突检测</text>
+        <text x="225" y="122" text-anchor="middle" font-size="11" fill="#475569">所有写操作先过规则，再落数据</text>
+        <rect x="470" y="80" width="410" height="55" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="675" y="103" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">追溯层：操作日志 · 变更记录 · 导出与对账</text>
+        <text x="675" y="122" text-anchor="middle" font-size="11" fill="#475569">只追加不覆盖，保留前后值</text>
+        <rect x="20" y="150" width="860" height="50" rx="10" fill="#fff7e6" stroke="#e0a12a" stroke-width="1.2"/>
+        <text x="450" y="172" text-anchor="middle" font-size="13" font-weight="700" fill="#854f0b">本地持久层：结构化数据 + 版本号 + 导入导出（零后端、免部署、离线可用）</text>
+        <text x="450" y="190" text-anchor="middle" font-size="11" fill="#475569">对应真实工具栈中的 HTTP 接口 / 数据持久化 / 多人同步 / 角色权限经验</text>
+        <path d="M225 65 L225 80 M675 65 L675 80 M225 135 L225 150 M675 135 L675 150" fill="none" stroke="#4f46e5" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <div class="cap">图 2　分层架构：规则层独立于界面，保证任何入口的操作都受同一套约束</div>
+    <h3>选型权衡</h3>
+    <table>
+      <tr><th>决策</th><th>选择</th><th>为什么</th><th>付出的代价 / 应对</th></tr>
+      <tr><td>部署形态</td><td>纯前端零后端</td><td>内网 / 离线可开、免部署、0 额外成本，与已有内部工具的交付条件一致</td><td>没有服务端强一致与集中鉴权 → 用版本号 + 乐观校验 + 明确标注单机边界</td></tr>
+      <tr><td>数据组织</td><td>按工单聚合 + 事件日志追加</td><td>既能查当前状态，也能还原「怎么变成现在这样」</td><td>存储量随操作增长 → 定义归档与导出周期</td></tr>
+      <tr><td>状态管理</td><td>显式状态机 + 白名单流转</td><td>杜绝随意跳转（如未复测直接关闭）</td><td>流程变更要改规则表 → 把流转规则集中成一张配置</td></tr>
+      <tr><td>权限</td><td>角色 × 操作矩阵</td><td>规则可审计、可复述，比散落在页面里的判断可靠</td><td>细粒度到字段级会更复杂 → 当前按操作级，够用且清晰</td></tr>
+      <tr><td>统计</td><td>从事件日志派生，不另维护汇总表</td><td>避免汇总与明细对不上</td><td>大数据量需预聚合 → 演进时加缓存层</td></tr>
+    </table>
+    <div class="note"><b>如实说明局限：</b>零后端方案适合单机 / 小团队与离线场景，不适合多人高并发写入。演进路径是把规则层与持久层移到服务端、引入数据库事务与集中鉴权，前端只保留展现层——因为规则层已独立，这个迁移不需要重写业务逻辑。能讲清「当前方案的边界在哪」，比假装它无所不能更加分。</div>
+  </div>
+</section>
+
+<section id="s3">
+  <div class="sec-head">
+    <div class="kicker">03 / Model</div>
+    <h2>数据模型、状态机与权限矩阵</h2>
+    <p>这一节是最容易被深挖的部分：每张表解决什么问题、状态怎么流转、谁能改什么，都要能逐条解释。</p>
+  </div>
+  <div class="panel">
+    <h3>实体关系</h3>
+    <div class="svgbox">
+      <svg viewBox="0 0 900 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="核心实体关系图">
+        <title>核心实体关系</title>
+        <rect x="40" y="80" width="160" height="60" rx="10" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.6"/>
+        <text x="120" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#312e81">工单 Ticket</text>
+        <text x="120" y="125" text-anchor="middle" font-size="11" fill="#475569">主键 · 状态 · 优先级</text>
+        <rect x="260" y="20" width="160" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="340" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">设备 Device</text>
+        <text x="340" y="61" text-anchor="middle" font-size="11" fill="#475569">编号 · 型号 · 位置</text>
+        <rect x="260" y="140" width="160" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="340" y="163" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">处理记录 Action</text>
+        <text x="340" y="181" text-anchor="middle" font-size="11" fill="#475569">现象 · 根因 · 措施</text>
+        <rect x="480" y="80" width="160" height="60" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="560" y="105" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">复测记录 Verify</text>
+        <text x="560" y="125" text-anchor="middle" font-size="11" fill="#475569">判据 · 结论 · 复测人</text>
+        <rect x="700" y="20" width="160" height="56" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="780" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">用户 / 角色 User</text>
+        <text x="780" y="61" text-anchor="middle" font-size="11" fill="#475569">角色 · 权限范围</text>
+        <rect x="700" y="140" width="160" height="56" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="780" y="163" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">操作日志 Log</text>
+        <text x="780" y="181" text-anchor="middle" font-size="11" fill="#475569">只追加 · 前后值</text>
+        <path d="M200 100 L260 55 M200 120 L260 165 M420 110 L480 110 M640 100 L700 55 M640 120 L700 165" fill="none" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="218" y="72" font-size="11" fill="#475569">1:N</text><text x="218" y="150" font-size="11" fill="#475569">1:N</text>
+        <text x="440" y="102" font-size="11" fill="#475569">1:1</text><text x="655" y="72" font-size="11" fill="#475569">N:1</text><text x="655" y="150" font-size="11" fill="#475569">1:N</text>
+      </svg>
+    </div>
+    <div class="cap">图 3　核心实体：工单为主聚合，处理与复测分开记录，日志只追加</div>
+    <h3>工单主表关键字段</h3>
+    <table>
+      <tr><th>字段</th><th>类型 / 约束</th><th>设计理由</th></tr>
+      <tr><td>ticket_id</td><td>唯一编号，不可变</td><td>对外引用与导出的稳定标识</td></tr>
+      <tr><td>status</td><td>枚举，仅允许白名单流转</td><td>状态集中管理，禁止任意跳转</td></tr>
+      <tr><td>version</td><td>整数，每次写入 +1</td><td>乐观校验，检测并发覆盖</td></tr>
+      <tr><td>device_id / reporter / assignee</td><td>外键 / 用户引用</td><td>责任可定位，避免「大家都负责」</td></tr>
+      <tr><td>created_at / updated_at / closed_at</td><td>时间戳</td><td>SLA 统计与时效计算的依据</td></tr>
+      <tr><td>fault_type / severity</td><td>字典值</td><td>高频故障归类，支撑后续分析</td></tr>
+      <tr><td>idempotency_key</td><td>提交幂等键</td><td>防重复提交产生两张工单</td></tr>
+    </table>
+    <h3>状态机与流转白名单</h3>
+    <table>
+      <tr><th>当前状态</th><th>允许的下一状态</th><th>可执行角色</th><th>前置条件</th></tr>
+      <tr><td>草稿</td><td>已提交 / 已撤销</td><td>调试员</td><td>必填字段完整</td></tr>
+      <tr><td>已提交</td><td>处理中 / 已驳回 / 已挂起</td><td>组长</td><td>完成分派</td></tr>
+      <tr><td>处理中</td><td>待复测 / 已挂起</td><td>调试员</td><td>已填写根因与措施</td></tr>
+      <tr><td>待复测</td><td>已闭环 / 处理中（驳回）</td><td>复测员</td><td>复测人与处理人不同</td></tr>
+      <tr><td>已挂起</td><td>处理中 / 已撤销</td><td>组长</td><td>记录挂起原因</td></tr>
+      <tr><td>已闭环</td><td>—（只读归档）</td><td>—</td><td>闭环后不可编辑，只能追加备注</td></tr>
+    </table>
+    <h3>角色 × 操作权限矩阵</h3>
+    <table>
+      <tr><th>操作</th><th>调试员</th><th>组长</th><th>复测员</th><th>管理员</th></tr>
+      <tr><td>创建 / 编辑草稿</td><td>✓</td><td>✓</td><td>—</td><td>—</td></tr>
+      <tr><td>分派 / 调整优先级</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
+      <tr><td>填写处理记录</td><td>✓（本人负责单）</td><td>✓</td><td>—</td><td>—</td></tr>
+      <tr><td>给出复测结论</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
+      <tr><td>关闭 / 归档</td><td>—</td><td>—</td><td>✓（复测通过后）</td><td>✓</td></tr>
+      <tr><td>基础数据与角色配置</td><td>—</td><td>—</td><td>—</td><td>✓</td></tr>
+      <tr><td>导出与查看全量日志</td><td>—</td><td>✓</td><td>—</td><td>✓</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="s4">
+  <div class="sec-head">
+    <div class="kicker">04 / Key decisions</div>
+    <h2>关键设计：异常路径才是分水岭</h2>
+    <p>顺利流程谁都会写。下面这几条决定系统在真实使用里会不会出错、出错了能不能查。</p>
+  </div>
+  <div class="panel">
+    <table>
+      <tr><th>问题</th><th>处理方案</th><th>不这么做会怎样</th></tr>
+      <tr><td>重复提交</td><td>提交带幂等键，服务端 / 规则层按键判重，重复请求返回同一工单号</td><td>一次抖动生成两张单，统计与责任全乱</td></tr>
+      <tr><td>并发覆盖</td><td>写入带 version，提交时比对；不一致则拒绝并提示刷新，不静默后写覆盖</td><td>两人的修改互相覆盖且无感知</td></tr>
+      <tr><td>越权操作</td><td>所有写操作先查角色 × 状态矩阵，界面隐藏只是辅助，规则层才是准绳</td><td>绕过界面即可改状态</td></tr>
+      <tr><td>复测作弊</td><td>强制复测人 ≠ 处理人，且复测记录独立于处理记录</td><td>自己判自己通过，闭环失去意义</td></tr>
+      <tr><td>闭环后被改</td><td>已闭环转只读，补充说明以追加日志记录</td><td>历史结论可被悄悄改写，无法审计</td></tr>
+      <tr><td>统计对不上</td><td>看板从事件日志派生，不维护第二份汇总数据</td><td>明细与汇总两套口径，越用越不一致</td></tr>
+      <tr><td>导入脏数据</td><td>先校验后落库，逐行给失败原因，支持导出错误清单</td><td>一条坏数据污染整批，且查不出是哪条</td></tr>
+      <tr><td>本地数据丢失</td><td>提供手动导出与导入恢复，并在界面明示「本地存储，需自行备份」</td><td>清缓存即丢数据，且用户不知情</td></tr>
+    </table>
+    <h3>边界与异常用例清单</h3>
+    <div>
+      <span class="tag a">空字段提交</span><span class="tag a">超长文本</span><span class="tag a">非法状态跳转</span><span class="tag a">重复点击提交</span>
+      <span class="tag a">两人同时改一单</span><span class="tag a">复测人 = 处理人</span><span class="tag a">闭环后编辑</span>
+      <span class="tag a">导入格式错误</span><span class="tag a">设备编号不存在</span><span class="tag a">导出中断</span>
+      <span class="tag a">本地存储写满</span><span class="tag a">时间跨度跨天跨月</span>
+    </div>
+    <div class="note">这一节的写法本身也是设计决策：把「系统遇到异常会怎样」逐条列出来，比事后一句「做了异常处理」更可验证，面试时也更容易被追问出真东西。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <div class="sec-head">
+    <div class="kicker">05 / Prototype</div>
+    <h2>界面原型（静态示意）</h2>
+    <p>下面是三个核心视图的静态界面原型，用于说明信息层级与状态呈现，<b>不是可运行的系统</b>；其中的编号、人员与统计数字均为演示样例。</p>
+  </div>
+  <div class="panel">
+    <div class="tabs">
+      <div class="tab on" data-t="p1">工单列表</div>
+      <div class="tab" data-t="p2">时效看板</div>
+      <div class="tab" data-t="p3">工单详情 / 追溯</div>
+    </div>
+    <div class="proto on" id="p1">
+      <div class="ui">
+        <div class="ui-bar"><span>调试工单 · 列表</span>全部状态 ▾　我的工单　＋ 新建工单</div>
+        <div class="ui-row head"><div>工单 / 故障现象</div><div>设备</div><div>负责人</div><div>状态</div><div>优先级</div></div>
+        <div class="ui-row"><div>WO-0031　上电无输出</div><div>DV-021</div><div>调试员 A</div><div><span class="ui-chip">处理中</span></div><div>高</div></div>
+        <div class="ui-row"><div>WO-0030　传感器读数跳变</div><div>DV-014</div><div>调试员 B</div><div><span class="ui-chip a">待复测</span></div><div>中</div></div>
+        <div class="ui-row"><div>WO-0029　无线间歇丢包</div><div>DV-008</div><div>调试员 A</div><div><span class="ui-chip g">已闭环</span></div><div>中</div></div>
+        <div class="ui-row"><div>WO-0028　电源纹波超判据</div><div>DV-021</div><div>待分派</div><div><span class="ui-chip">已提交</span></div><div>高</div></div>
+      </div>
+      <p class="txt">设计要点：状态用色彩 + 文字双重编码（不靠颜色单独表意）；「待分派」显式暴露卡点；列表按优先级与更新时间排序，而不是只按创建时间。</p>
+    </div>
+    <div class="proto" id="p2">
+      <div class="ui">
+        <div class="ui-bar"><span>时效看板 · 演示样例</span>时间范围 ▾　导出</div>
+        <div class="kpis">
+          <div class="kpi"><div class="n">4</div><div class="l">在办工单（样例）</div></div>
+          <div class="kpi"><div class="n">1</div><div class="l">待复测（样例）</div></div>
+          <div class="kpi"><div class="n">2</div><div class="l">高优先级（样例）</div></div>
+          <div class="kpi"><div class="n">1</div><div class="l">已闭环（样例）</div></div>
+        </div>
+        <div class="ui-row head"><div>故障类型</div><div>出现次数</div><div>平均处理环节</div><div>驳回次数</div><div>趋势</div></div>
+        <div class="ui-row"><div>供电异常</div><div>2</div><div>3</div><div>0</div><div>—</div></div>
+        <div class="ui-row"><div>传感器信号</div><div>1</div><div>4</div><div>1</div><div>—</div></div>
+        <div class="ui-row"><div>无线链路</div><div>1</div><div>3</div><div>0</div><div>—</div></div>
+      </div>
+      <p class="txt">设计要点：所有指标从事件日志派生；「驳回次数」单列出来，用来暴露复测不通过的高频环节，而不是只报一个好看的完成率。数字为演示样例，非真实统计。</p>
+    </div>
+    <div class="proto" id="p3">
+      <div class="ui">
+        <div class="ui-bar"><span>WO-0030 · 工单详情</span>状态：待复测</div>
+        <div class="ui-row head"><div>时间</div><div>操作人 / 角色</div><div>动作</div><div>前值 → 后值</div><div>备注</div></div>
+        <div class="ui-row"><div>09:12</div><div>调试员 B</div><div>创建</div><div>→ 草稿</div><div>登记传感器读数跳变</div></div>
+        <div class="ui-row"><div>09:15</div><div>组长</div><div>分派</div><div>已提交 → 处理中</div><div>指定处理人</div></div>
+        <div class="ui-row"><div>10:40</div><div>调试员 B</div><div>填写处理</div><div>处理中 → 待复测</div><div>记录根因与措施</div></div>
+        <div class="ui-row"><div>—</div><div>复测员</div><div>待复测结论</div><div>待复测 → 已闭环 / 处理中</div><div>复测人须不同于处理人</div></div>
+      </div>
+      <p class="txt">设计要点：详情即时间线，每次变更记录操作人、动作、前后值与备注；闭环后只读，补充说明以追加方式呈现。</p>
+    </div>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="sec-head">
+    <div class="kicker">06 / Testing</div>
+    <h2>测试用例与验证方法</h2>
+    <p>用例按「正常路径 / 边界 / 异常 / 权限」四类组织。这里给的是可执行的判据表，不编造通过率或压测结果。</p>
+  </div>
+  <div class="panel">
+    <table>
+      <tr><th>编号</th><th>类别</th><th>用例</th><th>期望结果</th></tr>
+      <tr><td>C01</td><td>正常路径</td><td>创建 → 分派 → 处理 → 复测通过 → 闭环</td><td>每步状态与操作人正确，闭环后只读</td></tr>
+      <tr><td>C02</td><td>正常路径</td><td>复测驳回</td><td>回到处理中，原处理记录保留且可追溯</td></tr>
+      <tr><td>C03</td><td>边界</td><td>必填字段为空 / 超长文本提交</td><td>拦截并给出具体字段级提示，不落库</td></tr>
+      <tr><td>C04</td><td>异常</td><td>连续两次点击提交</td><td>只产生一张工单，幂等键生效</td></tr>
+      <tr><td>C05</td><td>异常</td><td>两个会话同时修改同一工单</td><td>version 不一致者被拒绝并提示刷新</td></tr>
+      <tr><td>C06</td><td>权限</td><td>调试员尝试直接关闭工单</td><td>规则层拒绝，界面入口也不应出现</td></tr>
+      <tr><td>C07</td><td>权限</td><td>复测人与处理人为同一人</td><td>拒绝提交复测结论</td></tr>
+      <tr><td>C08</td><td>异常</td><td>从「已提交」直接跳到「已闭环」</td><td>白名单拒绝，状态不变</td></tr>
+      <tr><td>C09</td><td>异常</td><td>导入含格式错误与不存在设备编号的文件</td><td>逐行给出失败原因，可导出错误清单，成功行不受影响</td></tr>
+      <tr><td>C10</td><td>一致性</td><td>随机操作后比对看板与事件日志</td><td>统计口径一致，无第二份汇总数据偏差</td></tr>
+      <tr><td>C11</td><td>恢复</td><td>导出 → 清空本地数据 → 导入恢复</td><td>工单、日志、状态完整还原</td></tr>
+      <tr><td>C12</td><td>兼容性</td><td>窄屏 / 无网络 / 清缓存场景</td><td>布局可用；离线可开；清缓存前有明确备份提示</td></tr>
+    </table>
+    <div class="note">真实工具里已经验证过的工程习惯：仓管系统在内网 Win7 环境交付并支撑 105 人日常使用，工时核对工具要求「结果可逐条追溯复核」。本案例的日志、对账与导出设计沿用同一套要求，而不是凭空设计。</div>
+  </div>
+</section>
+
+<section id="s7">
+  <div class="sec-head">
+    <div class="kicker">07 / Recap</div>
+    <h2>复盘、2 分钟讲述稿与追问预判</h2>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>如果重做，会改什么</h3>
+      <ul class="list">
+        <li>先写状态机与权限矩阵，再画界面，避免界面改了规则跟着散落各处。</li>
+        <li>把「日志只追加」放在第一版，事后补追溯几乎不可能还原历史。</li>
+        <li>技术选型时先把「多人并发」边界写进文档，避免零后端方案被误用在不适合的场景。</li>
+        <li>统计口径从一开始就从事件派生，不另做汇总表，省掉后期对账。</li>
+      </ul>
+      <h3>这段经历对应的能力</h3>
+      <div>
+        <span class="tag">需求抽象</span><span class="tag">架构分层</span><span class="tag">技术选型权衡</span>
+        <span class="tag">数据建模</span><span class="tag">状态机</span><span class="tag">权限设计</span>
+        <span class="tag">幂等 / 并发</span><span class="tag">异常与边界</span><span class="tag">测试用例</span>
+        <span class="tag">工程文档</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>2 分钟讲述稿</h3>
+      <div class="script">
+        <b>背景（20 秒）</b>：这是把设备调试 / 返修流程做成状态可追溯闭环的自研系统设计作品，场景做过抽象，不是公司系统，也没有线上用户。<br><br>
+        <b>设计（50 秒）</b>：先定四个角色和「登记 → 分派 → 处理 → 独立复测 → 归档」的白名单状态机，复测人必须不同于处理人。架构分展现层、规则层、追溯层、持久层，规则层独立，保证任何入口都受同一套约束。数据上工单是主聚合，处理与复测分开记，操作日志只追加。<br><br>
+        <b>关键决策（30 秒）</b>：重复提交用幂等键、并发用 version 乐观校验、越权由规则层拦截而不是靠界面隐藏、看板从日志派生避免两套口径。选型上用纯前端零后端换取免部署与离线可用，代价是没有服务端强一致，所以我把这个边界明确写进文档，并给出迁移到服务端的演进路径。<br><br>
+        <b>验证与现状（20 秒）</b>：我写了 12 条覆盖正常 / 边界 / 异常 / 权限的用例和 12 类边界清单。<b>这是设计作品，界面数字是演示样例，我不会把它说成上线系统或真实统计。</b>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>面试官可能追问的 4 个问题</h3>
+    <table>
+      <tr><th>追问</th><th>回答要点</th></tr>
+      <tr><td>为什么不用数据库 / 服务端？</td><td>约束是内网、离线、免部署、零成本；如实说明代价（无强一致、并发受限），并讲清规则层独立使后续迁移不用重写业务逻辑。</td></tr>
+      <tr><td>两个人同时改怎么办？</td><td>version 乐观校验，不一致拒绝并提示刷新，不静默后写覆盖；承认这是单机方案的边界。</td></tr>
+      <tr><td>怎么防止自己复测自己？</td><td>状态机前置条件 + 角色矩阵双重约束，界面隐藏只是辅助；复测记录独立于处理记录。</td></tr>
+      <tr><td>这个系统真的有人用吗？</td><td>如实回答：这是自研设计作品，没有线上用户。真实上线并能讲数据的系统是云端仓管系统（105 人日常使用），可单独展开。</td></tr>
+    </table>
+  </div>
+</section>
+
+<div class="foot">
+  <span>严赫东 · 作品集　|　<a href="index.html">返回首页</a>　|　<a href="hardware-node.html">硬件方向案例</a>　|　<a href="严赫东-简历.pdf" download>下载简历</a></span>
+  <span>更新于 2026-12-02</span>
+</div>
+
+</div>
+<script>
+var tabs=document.querySelectorAll('.tab');
+for(var i=0;i<tabs.length;i++){
+  tabs[i].addEventListener('click',function(){
+    var all=document.querySelectorAll('.tab');
+    for(var j=0;j<all.length;j++){all[j].classList.remove('on')}
+    this.classList.add('on');
+    var ps=document.querySelectorAll('.proto');
+    for(var k=0;k<ps.length;k++){ps[k].classList.remove('on')}
+    document.getElementById(this.getAttribute('data-t')).classList.add('on');
+  });
+}
+</script>
+</body>
+</html>

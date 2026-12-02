@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>无线运动传感器节点设计 · 硬件工程档案 ｜ 严赫东</title>
+<meta name="description" content="本科毕业设计在研项目的完整设计档案：需求指标、系统架构、器件选型权衡、BOM 预算、固件状态机、功耗推演、测试计划与调试排障树。">
+<style>
+:root{--primary:#4f46e5;--primary-soft:#eef2ff;--ink:#1e293b;--ink2:#475569;--ink3:#94a3b8;--line:#e2e8f0;--bg:#f5f7fb;--card:#fff;--soft:#f8fafc;--radius:14px;--amber:#854f0b;--amber-bg:#fff7e6;--green:#0f6e56;--green-bg:#e7f5ee}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:14px}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3,h4{line-height:1.45}
+.hero{background:#312e81;color:#fff;padding:44px 0 38px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-90px;top:-110px;width:340px;height:340px;border-radius:50%;background:rgba(255,255,255,.06)}
+.hero .inner{position:relative;z-index:1}
+.badge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 14px;font-size:12px;letter-spacing:.5px}
+.hero h1{font-size:32px;letter-spacing:2px;margin:14px 0 8px}
+.hero .role{font-size:16px;color:#c7d2fe;margin-bottom:14px}
+.hero .meta{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;color:rgba(255,255,255,.9);margin-bottom:16px}
+.hero .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{display:inline-block;background:#fff;color:#312e81;font-weight:600;font-size:13px;padding:9px 18px;border-radius:999px;border:1px solid #fff}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+nav{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:9}
+nav .wrap{display:flex;gap:22px;align-items:center;height:50px;overflow-x:auto}
+nav a{font-size:13px;color:var(--ink2);white-space:nowrap}
+nav a:hover{color:var(--primary)}
+section{padding:36px 0 4px;scroll-margin-top:60px}
+.sec-head{margin-bottom:18px}
+.sec-head .kicker{font-size:12px;letter-spacing:2px;color:var(--primary);font-weight:700;text-transform:uppercase}
+.sec-head h2{font-size:21px;margin-top:4px}
+.sec-head p{color:var(--ink2);font-size:13px;margin-top:6px;max-width:820px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:16px}
+.panel h3{font-size:16px;margin-bottom:10px}
+.panel h4{font-size:14px;margin:16px 0 8px}
+p.txt{color:var(--ink2);font-size:13px;margin:8px 0}
+ul.list{margin:8px 0 8px 20px;color:var(--ink2);font-size:13px}
+ul.list li{margin:5px 0}
+.status{background:var(--amber-bg);border:1px solid #f5d9a0;border-left:4px solid #e0a12a;border-radius:0 10px 10px 0;padding:14px 18px;margin:24px 0 4px;font-size:13px;color:#6b440d}
+.status b{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--primary-soft);color:#3730a3;font-weight:700;white-space:nowrap}
+td{color:var(--ink2)}
+td b{color:var(--ink)}
+tr:nth-child(even) td{background:var(--soft)}
+.tag{display:inline-block;font-size:11px;color:var(--primary);background:var(--primary-soft);border:1px solid #c7d2fe;border-radius:6px;padding:2px 8px;margin:0 5px 5px 0}
+.tag.g{color:var(--green);background:var(--green-bg);border-color:#b7e4d1}
+.tag.a{color:var(--amber);background:var(--amber-bg);border-color:#f0d29a}
+.svgbox{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;margin:12px 0}
+.svgbox svg{display:block;min-width:620px;width:100%;height:auto}
+.cap{font-size:11px;color:var(--ink3);margin-top:6px;text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.note{background:var(--primary-soft);border-left:3px solid var(--primary);border-radius:0 8px 8px 0;padding:10px 14px;font-size:13px;color:#3730a3;margin:12px 0}
+.script{background:#f8fafc;border:1px dashed #c7d2fe;border-radius:10px;padding:16px 18px;font-size:13px;color:var(--ink2)}
+.script b{color:var(--ink)}
+.foot{border-top:1px solid var(--line);padding:18px 0 36px;font-size:12px;color:var(--ink3);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:30px}
+.foot a{color:var(--primary)}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}.hero h1{font-size:26px}table{font-size:12px}th,td{padding:7px 8px}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap inner">
+    <span class="badge">硬件方向 · 深度工程案例 01</span>
+    <h1>无线运动传感器节点设计</h1>
+    <div class="role">从需求指标到调试排障：一份能被追问 10 分钟的完整工程档案</div>
+    <div class="meta">
+      <span>本科毕业设计在研项目</span>
+      <span>电子信息工程 · 2027 届</span>
+      <span>状态：开题 / 设计阶段</span>
+      <span>本人角色：独立设计</span>
+    </div>
+    <div class="actions">
+      <a class="btn" href="index.html">← 返回作品集首页</a>
+      <a class="btn ghost" href="workorder-system.html">看软件方向案例 →</a>
+      <a class="btn ghost" href="严赫东-简历.pdf" download>下载简历 PDF</a>
+    </div>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#s0">定位</a><a href="#s1">需求指标</a><a href="#s2">系统架构</a><a href="#s3">硬件设计</a>
+  <a href="#s4">固件与链路</a><a href="#s5">测试计划</a><a href="#s6">调试排障</a><a href="#s7">复盘与讲述</a>
+</div></nav>
+
+<div class="wrap">
+
+<div class="status">
+  <b>项目状态与数据口径（请先读）</b><br>
+  本项目为本科毕业设计在研课题，当前处于开题与设计阶段，<b>尚未完成打样与实测</b>。本页是设计档案，包含需求推导、架构设计、选型权衡、功耗与成本的<b>理论计算</b>、以及待执行的测试计划。所有标注「目标值」「计算值」「示例」的数字都不是实测结果，也不代表器件最终选型；硬件完成后将补入实测波形与测试记录。<b>本页不含任何虚构的实测数据。</b>
+</div>
+
+<section id="s0">
+  <div class="sec-head">
+    <div class="kicker">00 / Why this project</div>
+    <h2>为什么把毕设做成工程档案</h2>
+    <p>硬件岗面试真正想确认的，不是「做过什么板子」，而是能不能把需求拆成指标、在约束下做选型取舍、预判失效模式、并用仪器把结论验证出来。这份档案按这个顺序组织，即使硬件还没做完，也能完整展示工程思维链条。</p>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>场景与要解决的问题</h3>
+      <ul class="list">
+        <li>运动过程中的姿态 / 加速度数据需要连续采集，线缆会限制活动范围，因此必须无线上报。</li>
+        <li>节点需电池供电、体积受限，功耗预算直接决定可用性，不能只堆功能。</li>
+        <li>无线链路必然存在丢包与断连，需要本地缓存与可追溯的数据编号，否则数据不可用。</li>
+        <li>采集端是模拟弱信号，供电噪声、接地与布线会直接影响数据质量，必须在设计阶段就考虑。</li>
+      </ul>
+      <p class="txt">本人工作：独立完成需求拆解、指标定义、架构与模块划分、选型权衡、状态机与数据帧设计、功耗预算、测试计划与排障预案。</p>
+    </div>
+    <div class="panel">
+      <h3>岗位关注点 → 本档案对应证据</h3>
+      <table>
+        <tr><th>硬件岗常问</th><th>本页位置</th></tr>
+        <tr><td>能不能把需求转成可验证指标</td><td><a href="#s1" style="color:var(--primary)">01 需求与指标表</a></td></tr>
+        <tr><td>原理图 / 框图层面的设计能力</td><td><a href="#s2" style="color:var(--primary)">02 系统架构</a></td></tr>
+        <tr><td>器件选型与成本 / 功耗权衡</td><td><a href="#s3" style="color:var(--primary)">03 选型与 BOM</a></td></tr>
+        <tr><td>软硬件协同、低功耗与可靠性</td><td><a href="#s4" style="color:var(--primary)">04 状态机与功耗预算</a></td></tr>
+        <tr><td>会不会用仪器、有没有测试规范</td><td><a href="#s5" style="color:var(--primary)">05 测试用例与记录模板</a></td></tr>
+        <tr><td>出问题时怎么定位</td><td><a href="#s6" style="color:var(--primary)">06 排障树</a></td></tr>
+      </table>
+      <p class="txt">与实习经历形成闭环：长沙景嘉微调试工程师实习生，做过芯片上电初测、功能验证、信号测量与单板排障（万用表 / 示波器 / 逻辑分析仪），本页第 05、06 节直接复用该工作方法。</p>
+    </div>
+  </div>
+</section>
+
+<section id="s1">
+  <div class="sec-head">
+    <div class="kicker">01 / Requirements</div>
+    <h2>需求与可验证指标</h2>
+    <p>指标全部写成「可测量、可判定」的形式，避免「精度高、功耗低」这类无法验收的描述。右侧状态列标明当前是否已有实测结论。</p>
+  </div>
+  <div class="panel">
+    <table>
+      <tr><th>类别</th><th>指标</th><th>设计目标值</th><th>制定依据</th><th>验证状态</th></tr>
+      <tr><td>采集</td><td>三轴加速度采样率</td><td>目标 50–100 Hz</td><td>覆盖人体日常运动频段，兼顾数据量与功耗</td><td>待实测</td></tr>
+      <tr><td>采集</td><td>量程与分辨率</td><td>目标 ±8 g / 数字输出</td><td>按运动冲击余量预留，避免削顶</td><td>待选型确认</td></tr>
+      <tr><td>无线</td><td>视距通信距离</td><td>目标 ≥ 10 m</td><td>室内单房间覆盖即可，换取更低发射功率</td><td>待实测</td></tr>
+      <tr><td>无线</td><td>断连数据保护</td><td>本地缓存 + 序号连续性校验</td><td>不允许静默丢数据，接收端须能识别缺口</td><td>设计中</td></tr>
+      <tr><td>供电</td><td>供电方式</td><td>电池供电 / USB 调试供电双路</td><td>调试阶段需稳定供电，成品需可移动</td><td>设计中</td></tr>
+      <tr><td>功耗</td><td>连续工作时长</td><td>目标 ≥ 24 h（按功耗预算推算）</td><td>覆盖一整天采集，避免频繁充电</td><td>计算值</td></tr>
+      <tr><td>成本</td><td>单节点 BOM</td><td>目标控制在百元内（估算上限）</td><td>本科毕设条件，需可复制、可批量扩展</td><td>估算值</td></tr>
+      <tr><td>结构</td><td>板卡尺寸</td><td>目标 ≤ 40 × 30 mm</td><td>便于固定安装，不影响运动</td><td>待布局</td></tr>
+      <tr><td>可维护性</td><td>调试与烧录接口</td><td>预留串口 / 烧录 / 测试点</td><td>排障时能分模块隔离，避免只能整板猜</td><td>设计中</td></tr>
+      <tr><td>数据</td><td>记录完整性</td><td>每条数据带序号、时间戳、节点 ID</td><td>后续分析与问题追溯的前提</td><td>设计中</td></tr>
+    </table>
+    <div class="note">关键取舍：不追求最高采样率与最远通信距离。两者都会直接推高平均电流与成本，而本课题的核心约束是可连续工作与可批量复制。这一条是后面所有设计决策的主线。</div>
+  </div>
+</section>
+
+<section id="s2">
+  <div class="sec-head">
+    <div class="kicker">02 / Architecture</div>
+    <h2>系统架构与分层</h2>
+    <p>按「感知 → 调理 → 处理 → 通信」分层，并单独拉出电源与调试支路，是为了让每一层都能独立测量、独立替换、独立排障。</p>
+  </div>
+  <div class="panel">
+    <div class="svgbox">
+      <svg viewBox="0 0 900 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="无线运动传感器节点系统框图">
+        <title>节点系统框图</title>
+        <rect x="20" y="60" width="140" height="70" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="90" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#3730a3">运动传感器</text>
+        <text x="90" y="110" text-anchor="middle" font-size="12" fill="#475569">三轴加速度 / 姿态</text>
+        <rect x="195" y="60" width="140" height="70" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="265" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#3730a3">信号与接口</text>
+        <text x="265" y="110" text-anchor="middle" font-size="12" fill="#475569">滤波 / 总线 / 电平</text>
+        <rect x="370" y="60" width="150" height="70" rx="10" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.6"/>
+        <text x="445" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#312e81">主控 MCU</text>
+        <text x="445" y="110" text-anchor="middle" font-size="12" fill="#475569">采样 / 缓存 / 状态机</text>
+        <rect x="555" y="60" width="140" height="70" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="625" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#3730a3">无线收发</text>
+        <text x="625" y="110" text-anchor="middle" font-size="12" fill="#475569">组包 / 重传 / 确认</text>
+        <rect x="730" y="60" width="150" height="70" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="805" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">接收端</text>
+        <text x="805" y="110" text-anchor="middle" font-size="12" fill="#475569">校验 / 存储 / 可视化</text>
+        <path d="M160 95 L195 95 M335 95 L370 95 M520 95 L555 95 M695 95 L730 95" fill="none" stroke="#4f46e5" stroke-width="1.6"/>
+        <path d="M190 95 l-8 -4 l0 8 z M365 95 l-8 -4 l0 8 z M550 95 l-8 -4 l0 8 z M725 95 l-8 -4 l0 8 z" fill="#4f46e5"/>
+        <rect x="370" y="175" width="325" height="55" rx="10" fill="#fff7e6" stroke="#e0a12a" stroke-width="1.2"/>
+        <text x="532" y="198" text-anchor="middle" font-size="13" font-weight="700" fill="#854f0b">电源管理支路</text>
+        <text x="532" y="217" text-anchor="middle" font-size="12" fill="#475569">电池 / USB 双路 · LDO · 去耦 · 分模块供电开关</text>
+        <path d="M445 130 L445 175 M625 130 L625 175 M265 130 L265 202 L370 202" fill="none" stroke="#e0a12a" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <rect x="20" y="175" width="140" height="55" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+        <text x="90" y="198" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">调试接口</text>
+        <text x="90" y="217" text-anchor="middle" font-size="12" fill="#475569">串口 / 烧录 / 测试点</text>
+        <path d="M160 202 L370 202" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>
+      </svg>
+    </div>
+    <div class="cap">图 1　系统框图：感知层 → 接口层 → 处理层 → 通信层，电源与调试支路独立</div>
+    <h4>三条分层原则</h4>
+    <ul class="list">
+      <li><b>可隔离：</b>每个模块边界都留测试点，出现「无数据」时能按顺序判断是传感器、接口、主控还是无线侧的问题，而不是整板盲查。</li>
+      <li><b>可替换：</b>传感器与无线模块通过标准总线接主控，选型变更不牵动整板架构，这也是下面选型权衡能成立的前提。</li>
+      <li><b>可验证：</b>每一层都有独立判据（供电电压、总线波形、串口输出、空口数据包），测试计划按层写用例。</li>
+    </ul>
+  </div>
+</section>
+
+<section id="s3">
+  <div class="sec-head">
+    <div class="kicker">03 / Hardware</div>
+    <h2>模块划分、选型权衡与成本预算</h2>
+    <p>选型部分展示的是<b>权衡方法与判断维度</b>。具体型号以毕设最终方案为准，此处不把示例类别写成已选定的器件。</p>
+  </div>
+  <div class="panel">
+    <h3>模块职责与风险预判</h3>
+    <table>
+      <tr><th>模块</th><th>职责</th><th>关键设计点</th><th>预判风险</th></tr>
+      <tr><td>感知</td><td>采集三轴运动数据</td><td>量程余量、安装方向、机械固定</td><td>安装松动引入伪信号</td></tr>
+      <tr><td>模拟 / 接口</td><td>总线电平匹配、滤波、上拉</td><td>去耦电容靠近电源脚、阻抗与走线</td><td>总线波形畸变导致偶发丢包</td></tr>
+      <tr><td>主控</td><td>定时采样、缓存、状态机</td><td>低功耗模式切换、中断与定时资源</td><td>唤醒时序不当抬高平均电流</td></tr>
+      <tr><td>无线</td><td>组包发送、确认与重传</td><td>天线净空、发射功率与占空比</td><td>金属遮挡 / 同频干扰</td></tr>
+      <tr><td>电源</td><td>双路输入、稳压、分模块供电</td><td>LDO 压差、纹波、电池反接保护</td><td>纹波耦合进采集数据</td></tr>
+      <tr><td>调试</td><td>烧录、串口日志、测试点</td><td>接口位置不影响装配</td><td>无测试点导致无法分段定位</td></tr>
+    </table>
+    <h3>选型权衡：为什么这样选，以及放弃了什么</h3>
+    <table>
+      <tr><th>维度</th><th>候选方向（示例类别）</th><th>取舍理由</th><th>放弃的代价</th></tr>
+      <tr><td>主控</td><td>通用低功耗 MCU 类 / 带无线集成的 SoC 类</td><td>前者资料多、调试接口全、便于分段排障；后者集成度高但调试与替换不灵活</td><td>板面积与器件数略增</td></tr>
+      <tr><td>姿态感知</td><td>数字输出集成传感器 / 模拟输出 + 外部 ADC</td><td>数字输出省去模拟链路，先保证数据可信；模拟方案信噪比设计更可控但复杂度高</td><td>量程与采样率受器件档位限制</td></tr>
+      <tr><td>无线</td><td>2.4 GHz 通用收发模块 / 低功耗蓝牙类</td><td>通用收发协议简单、时序可控、便于用逻辑分析仪抓包；BLE 生态好但协议栈更重</td><td>与手机直连的便利性</td></tr>
+      <tr><td>供电</td><td>LDO 线性稳压 / DC-DC 开关稳压</td><td>采集链路对纹波敏感，先选低噪声 LDO；效率不是本阶段首要约束</td><td>大压差时效率偏低</td></tr>
+    </table>
+    <p class="txt">以上为选型判断框架与示例类别，不代表已采购或已定型；最终型号、参数与供应商以毕设实际方案为准。</p>
+    <h3>BOM 成本预算（估算，非采购实价）</h3>
+    <table>
+      <tr><th>类别</th><th>数量</th><th>预算占比（估算）</th><th>说明</th></tr>
+      <tr><td>主控与外围</td><td>1 套</td><td>约 25%</td><td>含晶振、复位、去耦、烧录接口</td></tr>
+      <tr><td>传感器模块</td><td>1</td><td>约 20%</td><td>按数字输出集成方案估算</td></tr>
+      <tr><td>无线模块与天线</td><td>1 套</td><td>约 20%</td><td>含匹配与净空预留</td></tr>
+      <tr><td>电源与电池</td><td>1 套</td><td>约 20%</td><td>含保护、充电与接插件</td></tr>
+      <tr><td>PCB 与结构件</td><td>1 套</td><td>约 15%</td><td>打样、接插件、固定件</td></tr>
+    </table>
+    <div class="note">成本表用占比而非臆造单价：本科阶段拿不到批量采购价，写死具体金额反而经不起追问。真正要展示的是「知道成本由哪几块构成、哪一块有压缩空间」。</div>
+    <h4>原理图层面的注意点</h4>
+    <div>
+      <span class="tag">每个 IC 电源脚就近去耦</span><span class="tag">模拟 / 数字地单点连接</span><span class="tag">总线电平与上拉匹配</span>
+      <span class="tag">天线区域净空</span><span class="tag">电池反接与过流保护</span><span class="tag">关键网络留测试点</span>
+      <span class="tag">烧录口与串口引出</span><span class="tag">ADC 参考电压稳定</span>
+    </div>
+  </div>
+</section>
+
+<section id="s4">
+  <div class="sec-head">
+    <div class="kicker">04 / Firmware</div>
+    <h2>固件状态机、数据链路与功耗预算</h2>
+    <p>低功耗不是「选个低功耗芯片」，而是把每个状态的驻留时间算清楚。本节给出状态划分、帧格式与可复算的功耗公式。</p>
+  </div>
+  <div class="panel">
+    <div class="svgbox">
+      <svg viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="固件运行状态机">
+        <title>固件状态机</title>
+        <rect x="15" y="70" width="110" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="70" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">休眠</text><text x="70" y="113" text-anchor="middle" font-size="11" fill="#475569">最低功耗</text>
+        <rect x="165" y="70" width="110" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="220" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">定时唤醒</text><text x="220" y="113" text-anchor="middle" font-size="11" fill="#475569">采样窗口</text>
+        <rect x="315" y="70" width="110" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="370" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">采集滤波</text><text x="370" y="113" text-anchor="middle" font-size="11" fill="#475569">去噪 / 阈值</text>
+        <rect x="465" y="70" width="110" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="520" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">组包缓存</text><text x="520" y="113" text-anchor="middle" font-size="11" fill="#475569">带序号 / 时间戳</text>
+        <rect x="615" y="70" width="110" height="56" rx="10" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.2"/>
+        <text x="670" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#3730a3">发送等确认</text><text x="670" y="113" text-anchor="middle" font-size="11" fill="#475569">超时重传</text>
+        <rect x="765" y="70" width="120" height="56" rx="10" fill="#e7f5ee" stroke="#1d9e75" stroke-width="1.2"/>
+        <text x="825" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#0f6e56">回休眠</text><text x="825" y="113" text-anchor="middle" font-size="11" fill="#475569">成功 / 达上限</text>
+        <path d="M125 98 L165 98 M275 98 L315 98 M425 98 L465 98 M575 98 L615 98 M725 98 L765 98" fill="none" stroke="#4f46e5" stroke-width="1.5"/>
+        <path d="M160 98 l-8 -4 l0 8 z M310 98 l-8 -4 l0 8 z M460 98 l-8 -4 l0 8 z M610 98 l-8 -4 l0 8 z M760 98 l-8 -4 l0 8 z" fill="#4f46e5"/>
+        <path d="M670 126 L670 160 L220 160 L220 126" fill="none" stroke="#e0a12a" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="445" y="155" text-anchor="middle" font-size="12" fill="#854f0b">未收到确认 → 有限次重传；仍失败则本地留存，不阻塞下一轮采集</text>
+        <path d="M825 126 L825 175 L70 175 L70 126" fill="none" stroke="#1d9e75" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <text x="450" y="190" text-anchor="middle" font-size="12" fill="#0f6e56">完成本轮 → 关闭非必要外设电源 → 回到休眠</text>
+      </svg>
+    </div>
+    <div class="cap">图 2　状态机：采集与发送解耦，失败不阻塞下一轮，数据不静默丢弃</div>
+    <h3>数据帧设计</h3>
+    <table>
+      <tr><th>字段</th><th>作用</th><th>设计理由</th></tr>
+      <tr><td>节点 ID</td><td>区分多节点</td><td>后续扩展为多节点时不需改协议</td></tr>
+      <tr><td>递增序号</td><td>识别丢包与乱序</td><td>接收端靠序号缺口判断数据完整性，而不是「看起来收到了」</td></tr>
+      <tr><td>时间戳 / 相对时基</td><td>还原采样时刻</td><td>无线延迟不固定，不能靠到达时间推断采集时间</td></tr>
+      <tr><td>三轴数据</td><td>业务载荷</td><td>定长，便于缓存与解析</td></tr>
+      <tr><td>校验字段</td><td>发现位错误</td><td>无线环境必须做完整性校验</td></tr>
+    </table>
+    <h3>功耗预算方法（计算值，非实测）</h3>
+    <p class="txt">平均电流按各状态电流与驻留时间加权：<b>I_avg = Σ(I_i × t_i) / T</b>；续航估算 <b>t ≈ C_battery × η / I_avg</b>（η 为可用容量系数）。器件电流需以最终选型的数据手册为准，本页不代入未经确认的数值给结论。</p>
+    <table>
+      <tr><th>状态</th><th>外设开启情况</th><th>对平均电流的影响</th><th>优化方向</th></tr>
+      <tr><td>休眠</td><td>仅保持唤醒定时</td><td>占空比最大，决定基线</td><td>关闭传感器与无线供电</td></tr>
+      <tr><td>采集</td><td>传感器 + 主控运行</td><td>随采样率线性上升</td><td>批量采样后一次性处理</td></tr>
+      <tr><td>发送</td><td>无线模块满功率</td><td>单次电流最高</td><td>聚合打包、降低发送频次</td></tr>
+      <tr><td>重传</td><td>无线重复占用</td><td>异常情况下的额外开销</td><td>设重传上限，避免耗尽电量</td></tr>
+    </table>
+    <div class="note">这段是面试里最容易被追问的地方：如果发射电流远大于采集电流，那么「少发几次、每次多发一点」比「优化滤波算法」更能延长续航。设计决策要能从预算表里推出来。</div>
+  </div>
+</section>
+
+<section id="s5">
+  <div class="sec-head">
+    <div class="kicker">05 / Verification</div>
+    <h2>测试计划与数据记录规范</h2>
+    <p>硬件还没打样，所以这里给的是<b>待执行的测试用例与判据</b>，不是结果。先定判据再测，是避免「测了一堆数据却回答不了问题」的关键。</p>
+  </div>
+  <div class="panel">
+    <table>
+      <tr><th>编号</th><th>测试项</th><th>使用仪器 / 方法</th><th>合格判据</th><th>状态</th></tr>
+      <tr><td>T01</td><td>上电前短路与极性检查</td><td>万用表通断档</td><td>电源与地无短路，极性正确</td><td>待执行</td></tr>
+      <tr><td>T02</td><td>各路输出电压与纹波</td><td>万用表 / 示波器</td><td>落在器件允许范围，纹波不影响采集</td><td>待执行</td></tr>
+      <tr><td>T03</td><td>主控时钟与复位</td><td>示波器 / 逻辑分析仪</td><td>上电复位可靠，时钟稳定</td><td>待执行</td></tr>
+      <tr><td>T04</td><td>传感器总线波形与应答</td><td>逻辑分析仪</td><td>时序符合器件手册，无畸变</td><td>待执行</td></tr>
+      <tr><td>T05</td><td>静止基线数据</td><td>串口日志 + 上位机</td><td>零偏稳定，无异常跳点</td><td>待执行</td></tr>
+      <tr><td>T06</td><td>已知运动下的数据响应</td><td>受控动作 + 数据记录</td><td>三轴变化方向与动作一致</td><td>待执行</td></tr>
+      <tr><td>T07</td><td>无线距离与丢包</td><td>分段距离 + 序号统计</td><td>目标距离内序号连续或可识别缺口</td><td>待执行</td></tr>
+      <tr><td>T08</td><td>断连与恢复</td><td>人为断开接收端</td><td>本地缓存生效，恢复后不丢历史数据</td><td>待执行</td></tr>
+      <tr><td>T09</td><td>各状态电流与续航</td><td>万用表串入 / 电流记录</td><td>实测 I_avg 与预算偏差可解释</td><td>待执行</td></tr>
+      <tr><td>T10</td><td>连续运行稳定性</td><td>长时间上电 + 日志</td><td>无死机、无静默丢数据</td><td>待执行</td></tr>
+    </table>
+    <h4>数据记录模板（每次测试必填）</h4>
+    <p class="txt">测试编号 · 日期与环境（温度 / 供电电压）· 仪器与档位 · 被测版本 · 原始记录文件 · 判据 · 结论 · 异常现象 · 下一步动作。<b>先记录异常再改板</b>，避免改完想不起原现象。</p>
+    <div class="note">仪器不是堆名词：万用表查短路与电压、示波器看电源纹波与时钟、逻辑分析仪抓总线时序与无线接口波形——这三类仪器在景嘉微实习期间已实际用于单板排障，本测试计划按同一套方法编排。</div>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="sec-head">
+    <div class="kicker">06 / Debug</div>
+    <h2>故障排查树与风险清单</h2>
+    <p>排障的核心是先分段、再定位、最后复测，而不是直接换芯片。以下顺序复用实习期间处理虚焊、电源短路、传感器信号异常的现场方法。</p>
+  </div>
+  <div class="panel">
+    <table>
+      <tr><th>现象</th><th>第一步（分段）</th><th>定位手段</th><th>常见根因</th><th>修复后复测</th></tr>
+      <tr><td>上电无任何反应</td><td>先测电源与地，确认无短路</td><td>万用表通断 / 电压档</td><td>极性接反、虚焊、LDO 无输出</td><td>T01 → T02</td></tr>
+      <tr><td>电源正常但主控不跑</td><td>隔离主控最小系统</td><td>示波器看复位与时钟</td><td>复位悬空、时钟不起振、烧录失败</td><td>T03</td></tr>
+      <tr><td>传感器读数为零 / 乱跳</td><td>先看总线，再看数据</td><td>逻辑分析仪抓时序</td><td>电平不匹配、上拉缺失、地址错误</td><td>T04 → T05</td></tr>
+      <tr><td>数据噪声偏大</td><td>区分电源耦合还是机械松动</td><td>示波器看纹波 + 固定方式对比</td><td>去耦不足、地线回流、安装松动</td><td>T02 → T05</td></tr>
+      <tr><td>无线频繁丢包</td><td>先查供电，再查空口</td><td>发射瞬间测电压跌落 + 序号统计</td><td>发射电流拉垮电源、天线净空不足、同频干扰</td><td>T07 → T08</td></tr>
+      <tr><td>续航低于预算</td><td>按状态测电流占比</td><td>逐状态串入电流记录</td><td>未真正进入休眠、重传次数失控</td><td>T09</td></tr>
+    </table>
+    <h4>设计阶段已识别的风险</h4>
+    <div>
+      <span class="tag a">弱信号受供电纹波影响</span><span class="tag a">发射瞬间电压跌落</span><span class="tag a">天线被金属遮挡</span>
+      <span class="tag a">断连期间缓存溢出</span><span class="tag a">长期运行内存碎片</span><span class="tag a">采样时刻与到达时刻混淆</span>
+    </div>
+    <p class="txt">对应预案：分模块供电与去耦、发送前后电压监测、天线净空规则、缓存上限与覆盖策略、定长帧与静态缓冲、数据自带时基。</p>
+  </div>
+</section>
+
+<section id="s7">
+  <div class="sec-head">
+    <div class="kicker">07 / Recap</div>
+    <h2>复盘、2 分钟讲述稿与追问预判</h2>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>如果重做，会改什么</h3>
+      <ul class="list">
+        <li>先做电源与最小系统的分段验证板，再上完整功能，避免多模块同时引入变量。</li>
+        <li>功耗预算提前到选型之前，用目标续航反推可接受的采样率与发送频次。</li>
+        <li>把「数据完整性」（序号、缓存、校验）放在第一版就实现，而不是等联调阶段补。</li>
+        <li>测试用例与判据在画原理图时同步写，避免硬件做好后再倒推验收标准。</li>
+      </ul>
+      <h3>这段经历对应的能力</h3>
+      <div>
+        <span class="tag">需求 → 可验证指标</span><span class="tag">框图与模块划分</span><span class="tag">选型权衡</span>
+        <span class="tag">成本 / 功耗预算</span><span class="tag">状态机与数据链路</span><span class="tag">测试计划</span>
+        <span class="tag">仪器使用</span><span class="tag">故障定位</span><span class="tag">工程文档</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>2 分钟讲述稿</h3>
+      <div class="script">
+        <b>背景（20 秒）</b>：课题是做一个电池供电、无线上报的运动数据采集节点，约束是体积、续航和成本，不是追求最高采样率。<br><br>
+        <b>设计（50 秒）</b>：我先把需求拆成 10 条可测量指标，再按感知 / 接口 / 主控 / 无线 / 电源 / 调试六块分层，每块边界留测试点，方便出问题时分段隔离。选型上优先数字输出传感器和通用 2.4 G 收发，牺牲一点集成度换可调试性；电源选低噪声 LDO，因为采集链路怕纹波。<br><br>
+        <b>关键决策（30 秒）</b>：固件用「休眠—采集—组包—发送—回休眠」状态机，失败有限次重传后本地留存，不阻塞下一轮；每条数据带序号和时间戳，接收端能识别缺口。功耗按各状态加权计算，结论是发射频次比滤波算法更影响续航。<br><br>
+        <b>验证与现状（20 秒）</b>：我写了 10 条待执行测试用例和排障树，仪器是万用表、示波器、逻辑分析仪，这套方法来自我在景嘉微做单板调试时的实际工作。<b>项目目前在设计与开题阶段，还没有实测数据，我不会把计算值说成实测值。</b>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>面试官可能追问的 4 个问题</h3>
+    <table>
+      <tr><th>追问</th><th>回答要点</th></tr>
+      <tr><td>你说低功耗，凭什么？</td><td>拿功耗预算公式与状态占空比表，说明是加权计算而非感觉；坦白实测未完成，说明将用逐状态电流记录验证。</td></tr>
+      <tr><td>为什么不用集成度更高的方案？</td><td>本科阶段的首要目标是可分段调试与可替换，集成方案出问题只能整板猜；并说明量产后会重新评估 BOM 与面积。</td></tr>
+      <tr><td>数据丢了怎么办？</td><td>序号 + 时间戳 + 本地缓存 + 有限重传，接收端识别缺口而不是静默接受；缓存有上限与覆盖策略。</td></tr>
+      <tr><td>你实际动手做了哪些？</td><td>明确区分「已完成的设计文档」与「待执行的硬件实测」，不把计划说成结果；现场排障经验来自景嘉微实习，可单独展开。</td></tr>
+    </table>
+  </div>
+</section>
+
+<div class="foot">
+  <span>严赫东 · 作品集　|　<a href="index.html">返回首页</a>　|　<a href="workorder-system.html">软件方向案例</a>　|　<a href="严赫东-简历.pdf" download>下载简历</a></span>
+  <span>更新于 2026-12-02</span>
+</div>
+
+</div>
+</body>
+</html>
